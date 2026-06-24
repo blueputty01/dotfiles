@@ -2,7 +2,7 @@
 [open]
 append_rules = [
   { url = "*.pdf", use = "acrobat" },
-  { url = "*/", use = [
+  { url = "*", use = [
     "edit",
     "open",
     "code",
