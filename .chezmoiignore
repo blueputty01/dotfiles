@@ -13,3 +13,6 @@ Brewfile
 .config/i3status/
 .config/sway/
 {{- end }}
+
+.DS_Store
+
