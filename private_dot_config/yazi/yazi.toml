@@ -1,4 +1,5 @@
 [mgr]
+show_hidden = true
 [open]
 append_rules = [
   { url = "*.pdf", use = "acrobat" },
