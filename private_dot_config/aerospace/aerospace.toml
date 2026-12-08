@@ -1,5 +1,4 @@
-# Place a copy of this config to ~/.aerospace.toml
-# After that, you can edit ~/.aerospace.toml to your liking
+config-version=2
 
 # menu-bar-style = 'image-with-background-workspaces'
 # You can use it to add commands that run after login to macOS user session.
@@ -37,8 +36,10 @@ default-root-container-orientation = 'auto'
 # See https://nikitabobko.github.io/AeroSpace/guide#on-focus-changed-callbacks
 # See https://nikitabobko.github.io/AeroSpace/commands#move-mouse
 # Fallbapauseck value (if you omit the key): on-focused-monitor-changed = []
-# on-focused-monitor-changed = ['move-mouse monitor-lazy-center']
-on-focus-changed = ['move-mouse window-lazy-center']
+on-focused-monitor-changed = ['move-mouse monitor-lazy-center']
+# on-focus-changed = ['move-mouse window-lazy-center']
+
+# focus-follows-mouse.enabled = true
 
 # You can effectively turn off macOS "Hide application" (cmd-h) feature by toggling this flag
 # Useful if you don't use this macOS feature, but accidentally hit cmd-h or cmd-alt-h key
@@ -87,7 +88,6 @@ outer.right = 0
 # All possible commands: https://nikitabobko.github.io/AeroSpace/commands
 
 # See: https://nikitabobko.github.io/AeroSpace/commands#exec-and-forget
-# You can uncomment the following lines to open up terminal with alt + enter shortcut (like in i3)
 alt-t = 'exec-and-forget osascript ~/.config/aerospace/openwez.scpt'
 
 alt-n = '''exec-and-forget osascript -e '
@@ -159,7 +159,9 @@ alt-tab = 'workspace-back-and-forth'
 # alt-a = 'exec-and-forget aerospace list-workspaces --monitor focused --empty no | sed "s/[CM]//g" | aerospace workspace prev --wrap-around'
 
 # See: https://nikitabobko.github.io/AeroSpace/commands#move-workspace-to-monitor
-alt-shift-tab = 'move-workspace-to-monitor --wrap-around next'
+alt-shift-ctrl-l = 'move-workspace-to-monitor --wrap-around next'
+alt-shift-ctrl-h = 'move-workspace-to-monitor --wrap-around prev'
+
 # alt-d = 'exec-and-forget aerospace workspace "$(aerospace list-workspaces --empty --monitor focused | head -n 1)"'
 # shift-alt-d = 'exec-and-forget workspace="$(aerospace list-workspaces --empty --monitor focused | head -n 1)" && aerospace move-node-to-workspace $workspace && aerospace workspace $workspace'
 
@@ -170,6 +172,7 @@ alt-shift-s = 'mode media'
 # 'service' binding mode declaration.
 # See: https://nikitabobko.github.io/AeroSpace/guide#binding-modes
 [mode.service.binding]
+m = ["exec-and-forget '/Users/alexqy/.config/aerospace/move_windows.sh'", 'mode main']
 esc = ['reload-config', 'mode main']
 r = ['flatten-workspace-tree', 'mode main'] # reset layout
 f = [
@@ -177,6 +180,21 @@ f = [
   'mode main',
 ] # Toggle between floating and tiling layout
 backspace = ['close-all-windows-but-current', 'mode main']
+enter = ['''
+move-workspace-to-monitor --workspace 9 2;
+move-workspace-to-monitor --workspace 8 2;
+move-workspace-to-monitor --workspace 7 2;
+move-workspace-to-monitor --workspace 6 2;
+move-workspace-to-monitor --workspace 5 2;
+move-workspace-to-monitor --workspace 4 3;
+move-workspace-to-monitor --workspace 3 2;
+move-workspace-to-monitor --workspace 2 2;
+move-workspace-to-monitor --workspace 1 2;
+move-workspace-to-monitor --workspace 0 'main';
+move-workspace-to-monitor --workspace 'C' 2;
+move-workspace-to-monitor --workspace 'M' 2;
+move-workspace-to-monitor --workspace 'A' 2;
+''', 'mode main']
 
 # sticky is not yet supported https://github.com/nikitabobko/AeroSpace/issues/2
 #s = ['layout sticky tiling', 'mode main']
@@ -203,3 +221,26 @@ end tell'
 down = 'volume down'
 up = 'volume up'
 shift-down = ['volume set 0', 'mode main']
+
+[workspace-to-monitor-force-assignment]
+    # 1 = 1                            # Monitor sequence number from left to right. 1-based indexing
+    # 2 = 'main'                       # Main monitor
+    # 3 = 'secondary'                  # Non-main monitor in case when there are only two monitors
+    # 4 = 'built-in'                   # Case insensitive regex substring
+    # 5 = '^built-in retina display$'  # Case insensitive regex match
+    # 6 = ['secondary', 'dell']        # You can specify multiple patterns.
+    #                                  #   The first matching pattern will be used
+    # 1 is main, 2 is laptop, 3 is vertical
+    # 1 = 2
+    # 2 = 2
+    # 3 = 2
+    # 4 = 3
+    # 5 = 2
+    # 6 = 2
+    # 7 = 2
+    # 8 = 2
+    # 9 = 2
+    # 0 = 'main'
+    # 'C' = 2
+    # 'M' = 2
+    # 'A' = 2
