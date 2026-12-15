@@ -39,3 +39,32 @@ function y() {
 export ANDROID_HOME=/Users/$USER/Library/Android/sdk
 export GOPATH=$HOME/go
 export PATH=${PATH}:$ANDROID_HOME/tools:$ANDROID_HOME/platform-tools:$GOPATH/bin
+
+
+# pnpm
+export PNPM_HOME='/Users/alexyang/Library/pnpm'
+case ":$PATH:" in
+  *":$PNPM_HOME/bin:"*) ;;
+  *) export PATH="$PNPM_HOME/bin:$PATH" ;;
+esac
+# pnpm end
+
+globalprotect() {
+    if [ "$1" = "stop" ]; then
+        launchctl bootout gui/$(id -u) /Library/LaunchAgents/com.paloaltonetworks.gp.pangps.plist > /dev/null 2>&1
+        launchctl bootout gui/$(id -u) /Library/LaunchAgents/com.paloaltonetworks.gp.pangpa.plist > /dev/null 2>&1
+        PID="$(launchctl list | grep palo | cut -f 1)"
+
+        # Kill the processes IDs only if found
+        if [ ! -z "$PID" ]; then
+                kill -9 $PID
+        fi
+
+        echo "VPN unloaded"
+    elif [ "$1" = "start" ]; then
+        launchctl bootstrap gui/$(id -u) /Library/LaunchAgents/com.paloaltonetworks.gp.pangps.plist
+        launchctl bootstrap gui/$(id -u) /Library/LaunchAgents/com.paloaltonetworks.gp.pangpa.plist
+        open -a /Applications/GlobalProtect.app
+        echo "VPN loaded"
+    fi
+}
