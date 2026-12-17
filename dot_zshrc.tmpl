@@ -28,9 +28,21 @@ eval "$(~/.local/bin/mise activate zsh)"
 
 # --- zsh setup ---
 set -o vi
-source ~/.zsh/powerlevel10k/powerlevel10k.zsh-theme
+# source ~/.zsh/powerlevel10k/powerlevel10k.zsh-theme
 # To customize prompt, run `p10k configure` or edit ~/.p10k.zsh.
-[[ ! -f ~/.zsh/p10k.zsh ]] || source ~/.zsh/p10k.zsh
+# [[ ! -f ~/.zsh/p10k.zsh ]] || source ~/.zsh/p10k.zsh
+
+# START PROMPT
+autoload -Uz vcs_info
+setopt PROMPT_SUBST
+
+zstyle ':vcs_info:git:*' formats ' (%b)'
+precmd() { vcs_info }
+
+PROMPT='%F{green}%*%f %F{blue}%~%f%F{red}${vcs_info_msg_0_}%f
+%# '
+RPROMPT='%(?..%F{red}exit %?%f)'
+# END PROMPT
 
 bindkey -v
 bindkey '^R' history-incremental-search-backward
