@@ -1,38 +1,41 @@
-# Enable Powerlevel10k instant prompt. Should stay close to the top of ~/.zshrc.
-# Initialization code that may require console input (password prompts, [y/n]
-# confirmations, etc.) must go above this block; everything else may go below.
-if [[ -r "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh" ]]; then
-  source "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh"
-fi
-
-# for autocomplete
-autoload -Uz compinit
-compinit
-
-if [ -d "$HOME/.local/bin" ] ; then
-    PATH="$HOME/.local/bin:$PATH"
-fi
+# --- Environment & PATH ---
+typeset -U path  # Prevent duplicate PATH entries
+[[ -d "$HOME/.local/bin" ]] && path=("$HOME/.local/bin" $path)
+export PATH
 
 export EDITOR='nvim'
-
 export NVIM_APPNAME='kickstart.nvim'
 
-eval "$(~/.local/bin/mise activate zsh)"
+# --- Tool Activation ---
+if command -v mise &> /dev/null; then
+  eval "$(mise activate zsh)"
+fi
 
-# - removes whitespace from template code
-{{ if eq .chezmoi.os "darwin" -}}
-{{-   include ".zshrc_darwin" -}}
-{{ else if eq .chezmoi.os "linux" -}}
-{{-   include ".zshrc_linux" -}}
-{{- end -}}
+# --- OS & Host Specific Configs (Chezmoi) ---
+{{- if eq .chezmoi.os "darwin" }}
+{{-   includeTemplate ".zshrc_darwin" . }}
+{{-   $computerName := output "scutil" "--get" "ComputerName" | trim }}
+{{-   if eq $computerName "rainier" }}
+{{-     includeTemplate ".zshrc_rainier" . }}
+{{-   end }}
+{{- else if eq .chezmoi.os "linux" }}
+{{-   includeTemplate ".zshrc_linux" . }}
+{{- end }}
 
-# --- zsh setup ---
-set -o vi
-# source ~/.zsh/powerlevel10k/powerlevel10k.zsh-theme
-# To customize prompt, run `p10k configure` or edit ~/.p10k.zsh.
-# [[ ! -f ~/.zsh/p10k.zsh ]] || source ~/.zsh/p10k.zsh
+# --- Completions ---
+autoload -Uz compinit
+# Only regenerate .zcompdump once a day for faster startup
+if [[ -n ${ZDOTDIR:-$HOME}/.zcompdump(#qN.mh+24) ]]; then
+  compinit
+else
+  compinit -C
+fi
 
-# START PROMPT
+if command -v ng &> /dev/null; then
+  source <(ng completion script)
+fi
+
+# --- Prompt ---
 autoload -Uz vcs_info
 setopt PROMPT_SUBST
 
@@ -42,28 +45,23 @@ precmd() { vcs_info }
 PROMPT='%F{green}%*%f %F{blue}%~%f%F{red}${vcs_info_msg_0_}%f
 %# '
 RPROMPT='%(?..%F{red}exit %?%f)'
-# END PROMPT
 
+# --- Keybindings (Vi Mode) ---
 bindkey -v
 bindkey '^R' history-incremental-search-backward
 
-source ~/.zsh/fast-syntax-highlighting/fast-syntax-highlighting.plugin.zsh
-source ~/.zsh/zsh-autosuggestions/zsh-autosuggestions.zsh
-
-# --- alias setup ---
-alias ls='ls --color=auto'
-alias pandoc='pandoc --wrap=none'
-
-{{ if eq .chezmoi.os "darwin" -}}
-  # https://www.chezmoi.io/user-guide/machines/macos/#determine-the-hostname
-  {{ $computerName := output "scutil" "--get" "ComputerName" | trim }}
-  {{ if eq $computerName "rainier" -}}
-    {{-   include ".zshrc_rainier" -}}
-  {{- end -}}
-{{- end -}}
-
-autoload -U edit-command-line
-zle -N edit-command-line 
+autoload -Uz edit-command-line
+zle -N edit-command-line
 bindkey -M vicmd v edit-command-line
 
-source <(ng completion script)
+# --- Plugins ---
+[[ -f ~/.zsh/zsh-autosuggestions/zsh-autosuggestions.zsh ]] && \
+  source ~/.zsh/zsh-autosuggestions/zsh-autosuggestions.zsh
+
+# fast-syntax-highlighting should remain at the end of .zshrc
+[[ -f ~/.zsh/fast-syntax-highlighting/fast-syntax-highlighting.plugin.zsh ]] && \
+  source ~/.zsh/fast-syntax-highlighting/fast-syntax-highlighting.plugin.zsh
+
+# --- Aliases ---
+alias ls='ls --color=auto'
+alias pandoc='pandoc --wrap=none'
