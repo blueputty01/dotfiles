@@ -1,70 +1,76 @@
-# --- deno setup ---
-# Add deno completions to search path
-if [[ ":$FPATH:" != *":$HOME/.zsh/completions:"* ]]; then export FPATH="$HOME/.zsh/completions:$FPATH"; fi
-. "$HOME/.deno/env"
-
-# --- bun setup ---
-# bun completions
-[ -s "$HOME/.bun/_bun" ] && source "$HOME/.bun/_bun"
-export BUN_INSTALL="$HOME/.bun"
-export PATH="$BUN_INSTALL/bin:$PATH"
-
-# --- convenience features ---
-eval "$(zoxide init zsh)"
-
+# --- Environment Variables ---
 export GPG_TTY=$(tty)
-
 export CALIBRE_DEVELOP="/Applications/calibre.app/Contents/MacOS"
+export ANDROID_HOME="$HOME/Library/Android/sdk"
+export GOPATH="$HOME/go"
+export BUN_INSTALL="$HOME/.bun"
+export PNPM_HOME="$HOME/Library/pnpm"
 
-export PATH="/usr/local/opt/tcl-tk/bin:$PATH"
+# --- PATH & FPATH ---
+# Consolidate all Mac-specific paths (deduplicated automatically via typeset -U path)
+path=(
+  "$BUN_INSTALL/bin"
+  "$PNPM_HOME/bin"
+  "/opt/homebrew/opt/libpq/bin"
+  "/usr/local/opt/tcl-tk/bin"
+  $path
+  "$ANDROID_HOME/emulator"
+  "$ANDROID_HOME/tools"
+  "$ANDROID_HOME/platform-tools"
+  "$GOPATH/bin"
+)
 
-export PATH=$PATH:~/Library/Android/sdk/emulator/
+# Add custom completion directories BEFORE compinit runs in .zshrc
+fpath=("$HOME/.zsh/completions" "$BUN_INSTALL" $fpath)
 
-export PATH="/opt/homebrew/opt/libpq/bin:$PATH"
+# --- Language & Tool Managers ---
+[[ -f "$HOME/.deno/env" ]] && source "$HOME/.deno/env"
 
-eval $(opam env --switch=4.14.0)
+if command -v zoxide &> /dev/null; then
+  eval "$(zoxide init zsh)"
+fi
 
+if command -v opam &> /dev/null; then
+  eval "$(opam env --switch=4.14.0)"
+fi
+
+# --- Custom Functions ---
+# Yazi file manager wrapper (changes directory on exit)
 function y() {
-	local tmp="$(mktemp -t "yazi-cwd.XXXXXX")" cwd
-	yazi "$@" --cwd-file="$tmp"
-	if cwd="$(command cat -- "$tmp")" && [ -n "$cwd" ] && [ "$cwd" != "$PWD" ]; then
-		builtin cd -- "$cwd"
-	fi
-	rm -f -- "$tmp"
-}    
+  local tmp="$(mktemp -t "yazi-cwd.XXXXXX")" cwd
+  yazi "$@" --cwd-file="$tmp"
+  if cwd="$(command cat -- "$tmp")" && [[ -n "$cwd" && "$cwd" != "$PWD" ]]; then
+    builtin cd -- "$cwd"
+  fi
+  rm -f -- "$tmp"
+}
 
-[[ ! -r "$HOME/.opam/opam-init/init.zsh" ]] || source "$HOME/.opam/opam-init/init.zsh" > /dev/null 2> /dev/null
+# Toggle Palo Alto GlobalProtect VPN
+function globalprotect() {
+  local uid=$(id -u)
+  local agents=(
+    "/Library/LaunchAgents/com.paloaltonetworks.gp.pangps.plist"
+    "/Library/LaunchAgents/com.paloaltonetworks.gp.pangpa.plist"
+  )
 
-# add adb
-export ANDROID_HOME=/Users/$USER/Library/Android/sdk
-export GOPATH=$HOME/go
-export PATH=${PATH}:$ANDROID_HOME/tools:$ANDROID_HOME/platform-tools:$GOPATH/bin
-
-
-# pnpm
-export PNPM_HOME='/Users/alexyang/Library/pnpm'
-case ":$PATH:" in
-  *":$PNPM_HOME/bin:"*) ;;
-  *) export PATH="$PNPM_HOME/bin:$PATH" ;;
-esac
-# pnpm end
-
-globalprotect() {
-    if [ "$1" = "stop" ]; then
-        launchctl bootout gui/$(id -u) /Library/LaunchAgents/com.paloaltonetworks.gp.pangps.plist > /dev/null 2>&1
-        launchctl bootout gui/$(id -u) /Library/LaunchAgents/com.paloaltonetworks.gp.pangpa.plist > /dev/null 2>&1
-        PID="$(launchctl list | grep palo | cut -f 1)"
-
-        # Kill the processes IDs only if found
-        if [ ! -z "$PID" ]; then
-                kill -9 $PID
-        fi
-
-        echo "VPN unloaded"
-    elif [ "$1" = "start" ]; then
-        launchctl bootstrap gui/$(id -u) /Library/LaunchAgents/com.paloaltonetworks.gp.pangps.plist
-        launchctl bootstrap gui/$(id -u) /Library/LaunchAgents/com.paloaltonetworks.gp.pangpa.plist
-        open -a /Applications/GlobalProtect.app
-        echo "VPN loaded"
-    fi
+  case "$1" in
+    stop)
+      for agent in "${agents[@]}"; do
+        launchctl bootout "gui/$uid" "$agent" > /dev/null 2>&1
+      done
+      pkill -9 -f "GlobalProtect" 2> /dev/null
+      echo "VPN unloaded"
+      ;;
+    start)
+      for agent in "${agents[@]}"; do
+        launchctl bootstrap "gui/$uid" "$agent"
+      done
+      open -a /Applications/GlobalProtect.app
+      echo "VPN loaded"
+      ;;
+    *)
+      echo "Usage: globalprotect [start|stop]"
+      return 1
+      ;;
+  esac
 }
